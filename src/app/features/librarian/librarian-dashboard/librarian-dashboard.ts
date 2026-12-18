@@ -1,13 +1,9 @@
 
 import { Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-<<<<<<< HEAD
 import { Router } from '@angular/router';
-=======
 import { HttpErrorResponse } from '@angular/common/http';
-
 import { StudentUploadService } from '../../../core/services/student-upload.service';
->>>>>>> upstream/main
 
 @Component({
   selector: 'app-librarian-dashboard',
@@ -18,11 +14,8 @@ import { StudentUploadService } from '../../../core/services/student-upload.serv
 })
 export class LibrarianDashboardComponent {
 
-<<<<<<< HEAD
   private router = inject(Router);
-=======
   private studentUploadService = inject(StudentUploadService);
->>>>>>> upstream/main
 
   currentYear = new Date().getFullYear();
 
@@ -150,7 +143,6 @@ export class LibrarianDashboardComponent {
       return;
     }
 
-    // Allowed file formats
     const allowedExtensions = ['xlsx', 'xls', 'csv'];
 
     const extension = file.name
@@ -159,30 +151,23 @@ export class LibrarianDashboardComponent {
       ?.toLowerCase();
 
     if (!extension || !allowedExtensions.includes(extension)) {
-
       this.fileError.set(
         'Invalid file format. Select .xlsx, .xls or .csv.'
       );
-
       input.value = '';
       return;
     }
 
-    // Empty file validation
     if (file.size === 0) {
-
       this.fileError.set('The selected file is empty.');
       input.value = '';
       return;
     }
 
-    // Maximum file size: 10 MB
     if (file.size > 10 * 1024 * 1024) {
-
       this.fileError.set(
         'File size must not exceed 10 MB.'
       );
-
       input.value = '';
       return;
     }
@@ -190,11 +175,7 @@ export class LibrarianDashboardComponent {
     this.selectedFile.set(file);
   }
 
-<<<<<<< HEAD
-  // Upload Student Excel Sheet
-=======
   // Upload Student Excel File to Spring Boot
->>>>>>> upstream/main
   uploadStudentList(): void {
 
     const file = this.selectedFile();
@@ -220,7 +201,6 @@ export class LibrarianDashboardComponent {
 
           this.uploading.set(false);
 
-          // Build accurate import summary
           const summary =
             `${response.message} ` +
             `Total: ${response.totalRecords}, ` +
@@ -229,7 +209,6 @@ export class LibrarianDashboardComponent {
 
           this.uploadSuccess.set(summary);
 
-          // Show first few row errors, if any
           if (response.errors?.length) {
 
             const errorSummary = response.errors
@@ -241,7 +220,6 @@ export class LibrarianDashboardComponent {
             );
           }
 
-          // Clear selected file after server response
           this.selectedFile.set(null);
           this.resetFileInput();
 
@@ -258,35 +236,28 @@ export class LibrarianDashboardComponent {
             'Unable to upload student list. Please try again.';
 
           if (error.status === 0) {
-
             message =
               'Cannot connect to backend. Check your Spring Boot server and API URL.';
 
           } else if (error.status === 401) {
-
             message =
               'Your session has expired. Please login again.';
 
           } else if (error.status === 403) {
-
             message =
               'You are not authorized to upload student records.';
 
           } else if (error.status === 413) {
-
             message =
               'The uploaded file is too large.';
 
           } else if (typeof error.error === 'string') {
-
             message = error.error;
 
           } else if (error.error?.message) {
-
             message = error.error.message;
 
           } else if (error.error?.error) {
-
             message = error.error.error;
           }
 

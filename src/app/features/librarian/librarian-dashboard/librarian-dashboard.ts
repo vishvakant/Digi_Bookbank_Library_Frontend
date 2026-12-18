@@ -1,9 +1,13 @@
 
 import { Component, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+<<<<<<< HEAD
+import { Router } from '@angular/router';
+=======
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { StudentUploadService } from '../../../core/services/student-upload.service';
+>>>>>>> upstream/main
 
 @Component({
   selector: 'app-librarian-dashboard',
@@ -14,11 +18,20 @@ import { StudentUploadService } from '../../../core/services/student-upload.serv
 })
 export class LibrarianDashboardComponent {
 
+<<<<<<< HEAD
+  private router = inject(Router);
+=======
   private studentUploadService = inject(StudentUploadService);
+>>>>>>> upstream/main
 
   currentYear = new Date().getFullYear();
 
   librarianName = 'Librarian';
+
+  // Navigate to Kiosk Management
+  openKioskManagement(): void {
+    this.router.navigate(['/librarian-kiosk']);
+  }
 
   // Dashboard Statistics
   stats = [
@@ -177,7 +190,11 @@ export class LibrarianDashboardComponent {
     this.selectedFile.set(file);
   }
 
+<<<<<<< HEAD
+  // Upload Student Excel Sheet
+=======
   // Upload Student Excel File to Spring Boot
+>>>>>>> upstream/main
   uploadStudentList(): void {
 
     const file = this.selectedFile();

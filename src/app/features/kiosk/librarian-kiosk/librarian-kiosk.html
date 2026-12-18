@@ -1,0 +1,101 @@
+
+<div class="kiosk-page">
+
+  <div class="kiosk-header">
+    <div>
+      <h1>Kiosk Device Management</h1>
+      <p>Register and manage library kiosk laptops.</p>
+    </div>
+
+    <button class="back-btn" (click)="goToDashboard()">
+      ← Back to Dashboard
+    </button>
+  </div>
+
+  <div class="kiosk-card">
+
+    <div class="card-icon">💻</div>
+
+    <h2>Register New Kiosk Device</h2>
+
+    <p class="description">
+      Generate a unique registration code to authorize
+      a laptop as a library kiosk device.
+    </p>
+
+    <div class="steps">
+
+      <div class="step">
+        <span>1</span>
+        <p>Generate registration code</p>
+      </div>
+
+      <div class="step">
+        <span>2</span>
+        <p>Enter code on the laptop</p>
+      </div>
+
+      <div class="step">
+        <span>3</span>
+        <p>Complete device registration</p>
+      </div>
+
+    </div>
+
+    <button
+      class="generate-btn"
+      type="button"
+      [disabled]="loading()"
+      (click)="generateCode()">
+
+      {{ loading() ? 'Generating...' : '🔐 Generate Registration Code' }}
+
+    </button>
+
+    @if (registrationCode()) {
+
+      <div class="code-section">
+
+        <p class="code-label">Your Registration Code</p>
+
+        <div class="code-box">
+          {{ registrationCode() }}
+        </div>
+
+        <p class="expiry">
+          ⏱ Valid for {{ expiresInMinutes() }} minutes
+        </p>
+
+        <p class="success-message">
+          ✓ {{ successMessage() }}
+        </p>
+
+        <button
+          class="open-kiosk-btn"
+          type="button"
+          (click)="goToKioskRegistration()">
+
+          Open Kiosk Registration Page →
+
+        </button>
+
+      </div>
+
+    }
+
+    @if (errorMessage()) {
+      <p class="error-message">⚠ {{ errorMessage() }}</p>
+    }
+
+    <div class="security-note">
+      <span>🔒</span>
+      <p>
+        This code can be used only once and expires after
+        the displayed validity period. Share it only with
+        the laptop you intend to register.
+      </p>
+    </div>
+
+  </div>
+
+</div>

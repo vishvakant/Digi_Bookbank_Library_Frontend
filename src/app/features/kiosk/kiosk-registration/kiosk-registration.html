@@ -1,0 +1,115 @@
+
+<div class="registration-page">
+
+  <div class="registration-card">
+
+    <div class="logo">📚</div>
+
+    <h1>Library Kiosk Registration</h1>
+
+    <p class="subtitle">
+      Register this laptop as an authorized library kiosk.
+    </p>
+
+    @if (!registeredDevice()) {
+
+      <form (ngSubmit)="registerDevice()">
+
+        <div class="form-group">
+          <label>Device Name</label>
+
+          <input
+            type="text"
+            name="deviceName"
+            [(ngModel)]="deviceName"
+            placeholder="Example: Library Laptop 01"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Library Location</label>
+
+          <input
+            type="text"
+            name="location"
+            [(ngModel)]="location"
+            placeholder="Example: Main Library"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Registration Code</label>
+
+          <input
+            type="text"
+            name="registrationCode"
+            [(ngModel)]="registrationCode"
+            placeholder="Enter 8-digit code"
+            maxlength="8"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            required
+          />
+        </div>
+
+        @if (errorMessage()) {
+          <p class="error-message">⚠ {{ errorMessage() }}</p>
+        }
+
+        <button
+          type="submit"
+          class="register-btn"
+          [disabled]="loading()">
+
+          {{ loading() ? 'Registering...' : 'Register This Device' }}
+
+        </button>
+
+      </form>
+
+    } @else {
+
+      <div class="success-panel">
+
+        <div class="success-icon">✓</div>
+
+        <h2>Device Registered Successfully!</h2>
+
+        <p>{{ successMessage() }}</p>
+
+        <div class="device-info">
+          <p><strong>Device Name:</strong>
+            {{ registeredDevice().deviceName }}</p>
+
+          <p><strong>Device ID:</strong>
+            {{ registeredDevice().deviceId }}</p>
+
+          <p><strong>Status:</strong>
+            {{ registeredDevice().status }}</p>
+        </div>
+
+        <div class="credential-warning">
+          <strong>Device credential</strong>
+          <p>
+            Save this credential securely. It is returned only
+            during registration and will be needed for future
+            device authentication.
+          </p>
+          <textarea
+            readonly
+            rows="3">{{ registeredDevice().deviceCredential }}</textarea>
+        </div>
+
+      </div>
+
+    }
+
+    <div class="footer-note">
+      🔒 Digi Book Bank | Authorized Library Device
+    </div>
+
+  </div>
+
+</div>

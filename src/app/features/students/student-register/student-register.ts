@@ -1,5 +1,11 @@
 
-import { Component, inject, OnDestroy } from '@angular/core';
+import {
+  Component,
+  inject,
+  OnDestroy,
+  ChangeDetectorRef
+} from '@angular/core';
+
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
@@ -35,10 +41,12 @@ type RegistrationStep =
 })
 export class StudentRegisterComponent implements OnDestroy {
 
-  private fb = inject(FormBuilder);
+  private readonly fb = inject(FormBuilder);
 
-  private registrationService =
+  private readonly registrationService =
     inject(StudentRegistrationService);
+
+  private readonly cdr = inject(ChangeDetectorRef);
 
   currentStep: RegistrationStep = 'mobile';
 
@@ -51,14 +59,19 @@ export class StudentRegisterComponent implements OnDestroy {
   emailAddress = '';
 
   studentRecord: StudentRecord | null = null;
+
   student: VerifiedStudent | null = null;
 
   registrationToken: string | null = null;
 
   selectedPhoto: File | null = null;
+
   photoPreview: string | null = null;
 
-  // STEP 1: Mobile number form
+  // ==========================================
+  // STEP 1: MOBILE FORM
+  // ==========================================
+
   mobileForm = this.fb.group({
     mobileNumber: [
       '',
@@ -69,7 +82,10 @@ export class StudentRegisterComponent implements OnDestroy {
     ]
   });
 
-  // STEP 2: Email form
+  // ==========================================
+  // STEP 2: EMAIL FORM
+  // ==========================================
+
   emailForm = this.fb.group({
     email: [
       '',
@@ -81,7 +97,10 @@ export class StudentRegisterComponent implements OnDestroy {
     ]
   });
 
-  // STEP 3: Email OTP form
+  // ==========================================
+  // STEP 3: OTP FORM
+  // ==========================================
+
   otpForm = this.fb.group({
     otp: [
       '',
@@ -91,6 +110,10 @@ export class StudentRegisterComponent implements OnDestroy {
       ]
     ]
   });
+
+  // ==========================================
+  // FORM CONTROLS
+  // ==========================================
 
   get mobileControl() {
     return this.mobileForm.controls.mobileNumber;
@@ -104,16 +127,24 @@ export class StudentRegisterComponent implements OnDestroy {
     return this.otpForm.controls.otp;
   }
 
-  // STEP 1: Find student record
+  // ==========================================
+  // STEP 1: LOOKUP STUDENT
+  // ==========================================
+
   lookupStudent(): void {
 
     this.clearMessages();
 
+    if (this.loading) {
+      return;
+    }
+
     if (this.mobileForm.invalid) {
+
       this.mobileForm.markAllAsTouched();
 
       this.errorMessage =
-        'Please enter a valid 10-digit mobile number.';
+        'Please enter a valid 10-digit Indian mobile number.';
 
       return;
     }
@@ -121,43 +152,109 @@ export class StudentRegisterComponent implements OnDestroy {
     const mobile =
       this.mobileControl.value?.trim() ?? '';
 
+    if (!mobile) {
+      return;
+    }
+
     this.loading = true;
+
+    this.cdr.detectChanges();
+
+    console.log('Student lookup started:', mobile);
 
     this.registrationService.lookupStudent(mobile).subscribe({
 
       next: (record) => {
 
-        this.loading = false;
+        console.log('Student lookup response:', record);
+
+        if (!record || !record.studentName) {
+
+          this.loading = false;
+
+          this.errorMessage =
+            'Student details could not be retrieved.';
+
+          this.cdr.detectChanges();
+
+          return;
+        }
 
         this.mobileNumber = mobile;
+
         this.studentRecord = record;
 
+        this.student = null;
+
+        this.registrationToken = null;
+
         this.currentStep = 'email';
+
+        this.loading = false;
 
         this.successMessage =
           'Student record found successfully.';
 
+        console.log('Current registration step:', this.currentStep);
+
+        this.cdr.detectChanges();
       },
 
       error: (error) => {
 
+        console.error('Student lookup failed:', error);
+
         this.loading = false;
 
-        this.errorMessage = error.status === 404
-          ? 'Student record not found. Please contact the librarian.'
-          : error.error?.message ||
+        if (error.status === 404) {
+
+          this.errorMessage =
+            'Student record not found. Please contact the librarian.';
+
+        } else if (error.status === 0) {
+
+          this.errorMessage =
+            'Unable to connect to the server. Please try again.';
+
+        } else {
+
+          this.errorMessage =
+            error.error?.message ||
             'Unable to find student record. Please try again.';
+        }
+
+        this.cdr.detectChanges();
       }
 
     });
   }
 
-  // STEP 2: Send OTP to entered email
+  // ==========================================
+  // STEP 2: SEND EMAIL OTP
+  // ==========================================
+
   sendEmailOtp(): void {
 
     this.clearMessages();
 
+    if (this.loading) {
+      return;
+    }
+
+    if (!this.studentRecord || !this.mobileNumber) {
+
+      this.errorMessage =
+        'Please verify your mobile number first.';
+
+      this.currentStep = 'mobile';
+
+      this.cdr.detectChanges();
+
+      return;
+    }
+
     if (this.emailForm.invalid) {
+
       this.emailForm.markAllAsTouched();
 
       this.errorMessage =
@@ -169,7 +266,13 @@ export class StudentRegisterComponent implements OnDestroy {
     const email =
       this.emailControl.value?.trim() ?? '';
 
+    if (!email) {
+      return;
+    }
+
     this.loading = true;
+
+    this.cdr.detectChanges();
 
     this.registrationService.sendEmailOtp(
       this.mobileNumber,
@@ -182,43 +285,61 @@ export class StudentRegisterComponent implements OnDestroy {
 
         this.emailAddress = email;
 
+        this.otpForm.reset();
+
         this.currentStep = 'otp';
 
         this.successMessage =
-          response.message ||
+          response?.message ||
           'Email verification OTP sent successfully.';
 
+        this.cdr.detectChanges();
       },
 
       error: (error) => {
+
+        console.error('Send email OTP failed:', error);
 
         this.loading = false;
 
         this.errorMessage =
           error.error?.message ||
           'Unable to send email OTP. Please try again.';
+
+        this.cdr.detectChanges();
       }
 
     });
   }
 
-  // STEP 3: Verify email OTP
+  // ==========================================
+  // STEP 3: VERIFY EMAIL OTP
+  // ==========================================
+
   verifyEmailOtp(): void {
 
     this.clearMessages();
 
+    if (this.loading) {
+      return;
+    }
+
     if (this.otpForm.invalid) {
+
       this.otpForm.markAllAsTouched();
 
       this.errorMessage =
-        'Please enter a valid 6-digit OTP.';
+        'Please enter a valid six-digit OTP.';
 
       return;
     }
 
-    const otp = this.otpControl.value ?? '';
+    const otp =
+      this.otpControl.value?.trim() ?? '';
 
     this.loading = true;
+
+    this.cdr.detectChanges();
 
     this.registrationService.verifyEmailOtp(
       this.mobileNumber,
@@ -228,39 +349,55 @@ export class StudentRegisterComponent implements OnDestroy {
 
       next: (response) => {
 
-        this.registrationToken =
-          response.registrationToken;
-
-        if (!this.registrationToken) {
+        if (!response?.registrationToken) {
 
           this.loading = false;
 
           this.errorMessage =
             'Email verification did not return a registration token.';
 
+          this.cdr.detectChanges();
+
           return;
         }
+
+        this.registrationToken =
+          response.registrationToken;
 
         this.loadVerifiedStudent();
       },
 
       error: (error) => {
 
+        console.error('OTP verification failed:', error);
+
         this.loading = false;
 
         this.errorMessage =
           error.error?.message ||
           'Invalid or expired OTP. Please try again.';
+
+        this.cdr.detectChanges();
       }
 
     });
   }
 
-  // STEP 4: Load verified student details
+  // ==========================================
+  // STEP 4: LOAD VERIFIED STUDENT DETAILS
+  // ==========================================
+
   private loadVerifiedStudent(): void {
 
     if (!this.registrationToken) {
+
       this.loading = false;
+
+      this.errorMessage =
+        'Registration token is missing. Please verify your email again.';
+
+      this.cdr.detectChanges();
+
       return;
     }
 
@@ -279,34 +416,55 @@ export class StudentRegisterComponent implements OnDestroy {
         this.successMessage =
           'Email address verified successfully.';
 
+        this.cdr.detectChanges();
       },
 
       error: (error) => {
+
+        console.error('Verified student details failed:', error);
 
         this.loading = false;
 
         this.registrationToken = null;
 
+        this.student = null;
+
         this.currentStep = 'email';
 
         this.errorMessage =
           error.error?.message ||
-          'Unable to fetch verified student details.';
+          'Unable to fetch verified student details. Please verify your email again.';
+
+        this.cdr.detectChanges();
       }
 
     });
   }
 
-  // Resend email OTP
+  // ==========================================
+  // RESEND EMAIL OTP
+  // ==========================================
+
   resendEmailOtp(): void {
+
+    if (this.loading) {
+      return;
+    }
 
     this.otpForm.reset();
 
     this.sendEmailOtp();
   }
 
-  // Change email address
+  // ==========================================
+  // CHANGE EMAIL
+  // ==========================================
+
   changeEmail(): void {
+
+    if (this.loading) {
+      return;
+    }
 
     this.otpForm.reset();
 
@@ -317,21 +475,34 @@ export class StudentRegisterComponent implements OnDestroy {
     this.currentStep = 'email';
 
     this.clearMessages();
+
+    this.cdr.detectChanges();
   }
 
-  // Change mobile number
+  // ==========================================
+  // CHANGE MOBILE NUMBER
+  // ==========================================
+
   changeMobileNumber(): void {
+
+    if (this.loading) {
+      return;
+    }
 
     this.registrationToken = null;
 
     this.studentRecord = null;
+
     this.student = null;
 
     this.mobileNumber = '';
+
     this.emailAddress = '';
 
     this.mobileForm.reset();
+
     this.emailForm.reset();
+
     this.otpForm.reset();
 
     this.removePhoto();
@@ -339,9 +510,14 @@ export class StudentRegisterComponent implements OnDestroy {
     this.currentStep = 'mobile';
 
     this.clearMessages();
+
+    this.cdr.detectChanges();
   }
 
-  // STEP 5: Select student photo
+  // ==========================================
+  // STEP 5: PHOTO SELECTION
+  // ==========================================
+
   onPhotoSelected(event: Event): void {
 
     const input =
@@ -367,6 +543,9 @@ export class StudentRegisterComponent implements OnDestroy {
         'Please select a JPG, PNG or WEBP image.';
 
       input.value = '';
+
+      this.cdr.detectChanges();
+
       return;
     }
 
@@ -376,6 +555,9 @@ export class StudentRegisterComponent implements OnDestroy {
         'Photo size must not exceed 5 MB.';
 
       input.value = '';
+
+      this.cdr.detectChanges();
+
       return;
     }
 
@@ -385,23 +567,37 @@ export class StudentRegisterComponent implements OnDestroy {
 
     this.photoPreview =
       URL.createObjectURL(file);
+
+    this.cdr.detectChanges();
   }
 
-  // Remove selected photo
+  // ==========================================
+  // REMOVE PHOTO
+  // ==========================================
+
   removePhoto(): void {
 
     if (this.photoPreview) {
+
       URL.revokeObjectURL(this.photoPreview);
     }
 
     this.selectedPhoto = null;
+
     this.photoPreview = null;
   }
 
-  // STEP 6: Complete registration
+  // ==========================================
+  // STEP 6: COMPLETE REGISTRATION
+  // ==========================================
+
   submitRegistration(): void {
 
     this.clearMessages();
+
+    if (this.loading) {
+      return;
+    }
 
     if (!this.registrationToken || !this.student) {
 
@@ -414,12 +610,14 @@ export class StudentRegisterComponent implements OnDestroy {
     if (!this.selectedPhoto) {
 
       this.errorMessage =
-        'Please upload your student photo.';
+        'Please upload your student photograph.';
 
       return;
     }
 
     this.loading = true;
+
+    this.cdr.detectChanges();
 
     this.registrationService.registerStudent(
       this.registrationToken,
@@ -431,34 +629,52 @@ export class StudentRegisterComponent implements OnDestroy {
         this.loading = false;
 
         this.successMessage =
-          response.message ||
+          response?.message ||
           'Registration completed successfully!';
 
         this.currentStep = 'success';
 
         this.registrationToken = null;
+
         this.student = null;
+
         this.studentRecord = null;
 
         this.removePhoto();
+
+        this.cdr.detectChanges();
       },
 
       error: (error) => {
+
+        console.error('Student registration failed:', error);
 
         this.loading = false;
 
         this.errorMessage =
           error.error?.message ||
           'Registration failed. Please try again.';
+
+        this.cdr.detectChanges();
       }
 
     });
   }
 
+  // ==========================================
+  // CLEAR MESSAGES
+  // ==========================================
+
   private clearMessages(): void {
+
     this.errorMessage = '';
+
     this.successMessage = '';
   }
+
+  // ==========================================
+  // COMPONENT DESTROY
+  // ==========================================
 
   ngOnDestroy(): void {
 

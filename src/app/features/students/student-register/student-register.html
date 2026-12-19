@@ -18,22 +18,20 @@
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
   <main class="page-content">
-
     <div class="form-card">
 
-      <!-- FORM HEADING -->
+      <!-- HEADING -->
       <div class="form-heading">
-
         <div class="heading-icon">🎓</div>
 
         <p class="small-heading">DIGI BOOK BANK</p>
 
         <h1>
           {{
-            currentStep === 'mobile' ? 'Mobile Verification' :
-            currentStep === 'otp' ? 'Verify OTP' :
+            currentStep === 'mobile' ? 'Student Verification' :
+            currentStep === 'email' ? 'Email Verification' :
+            currentStep === 'otp' ? 'Verify Email OTP' :
             currentStep === 'details' ? 'Student Registration' :
             'Registration Successful'
           }}
@@ -42,24 +40,26 @@
         <p class="subtitle">
           {{
             currentStep === 'mobile'
-              ? 'Verify your college-registered mobile number to continue.'
+              ? 'Enter your college-registered mobile number to find your student record.'
+              : currentStep === 'email'
+              ? 'Enter your email address to receive a verification OTP.'
               : currentStep === 'otp'
-              ? 'Enter the OTP sent to your registered mobile number.'
+              ? 'Enter the six-digit OTP sent to your email address.'
               : currentStep === 'details'
-              ? 'Your college records have been verified. Upload your photo to complete registration.'
+              ? 'Your email is verified. Upload your photograph to complete registration.'
               : 'Your Digi Book Bank registration has been completed.'
           }}
         </p>
 
         <div class="gold-line"></div>
-
       </div>
 
       <!-- STEP INDICATOR -->
       <div class="step-indicator" *ngIf="currentStep !== 'success'">
 
-        <div class="step-item" [class.active]="currentStep === 'mobile'"
-          [class.completed]="currentStep === 'otp' || currentStep === 'details'">
+        <div class="step-item"
+          [class.active]="currentStep === 'mobile'"
+          [class.completed]="currentStep !== 'mobile'">
           <span>1</span>
           <small>Mobile</small>
         </div>
@@ -69,10 +69,10 @@
         </div>
 
         <div class="step-item"
-          [class.active]="currentStep === 'otp'"
+          [class.active]="currentStep === 'email' || currentStep === 'otp'"
           [class.completed]="currentStep === 'details'">
           <span>2</span>
-          <small>OTP</small>
+          <small>Email</small>
         </div>
 
         <div class="step-line"
@@ -82,20 +82,19 @@
         <div class="step-item"
           [class.active]="currentStep === 'details'">
           <span>3</span>
-          <small>Details</small>
+          <small>Photo</small>
         </div>
 
       </div>
 
-      <!-- STEP 1: MOBILE VERIFICATION -->
+      <!-- STEP 1: MOBILE NUMBER -->
       <form
         *ngIf="currentStep === 'mobile'"
         [formGroup]="mobileForm"
-        (ngSubmit)="sendOtp()"
+        (ngSubmit)="lookupStudent()"
         novalidate>
 
         <div class="form-group full-width">
-
           <label for="mobileNumber">
             Registered Mobile Number <span>*</span>
           </label>
@@ -118,13 +117,11 @@
             *ngIf="mobileControl.touched && mobileControl.invalid">
             Please enter a valid 10-digit Indian mobile number.
           </small>
-
         </div>
 
         <div class="info-message">
           <span class="message-icon">ⓘ</span>
-          Your mobile number must already be registered by the librarian.
-          Only authorised students can continue.
+          Your mobile number must already exist in the college student records.
         </div>
 
         <button
@@ -132,38 +129,141 @@
           class="submit-button full-button"
           [disabled]="loading">
 
-          {{ loading ? 'Checking...' : 'Send OTP →' }}
+          {{ loading ? 'Searching student record...' : 'Find Student →' }}
 
         </button>
-
       </form>
 
-      <!-- STEP 2: OTP VERIFICATION -->
+      <!-- STEP 2: EMAIL ADDRESS -->
+      <form
+        *ngIf="currentStep === 'email' && studentRecord"
+        [formGroup]="emailForm"
+        (ngSubmit)="sendEmailOtp()"
+        novalidate>
+
+        <div class="verified-banner">
+          <span class="verified-icon">✓</span>
+          Student record found successfully.
+        </div>
+
+        <div class="section-heading">
+          <h2>Student Information</h2>
+          <p>These details are fetched from college records and cannot be edited.</p>
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group full-width">
+            <label>Student Full Name</label>
+            <input
+              type="text"
+              [value]="studentRecord.studentName"
+              readonly
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Mobile Number</label>
+            <input
+              type="text"
+              [value]="studentRecord.mobileNumber"
+              readonly
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Department</label>
+            <input
+              type="text"
+              [value]="studentRecord.department || 'Not available'"
+              readonly
+            />
+          </div>
+
+          <div class="form-group full-width">
+            <label>Student Class</label>
+            <input
+              type="text"
+              [value]="studentRecord.studentClass || 'Not available'"
+              readonly
+            />
+          </div>
+
+        </div>
+
+        <div class="section-heading">
+          <h2>Email Verification</h2>
+          <p>Enter your email address. A six-digit OTP will be sent to this address.</p>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="email">
+            Email Address <span>*</span>
+          </label>
+
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="Enter your email address"
+            autocomplete="email"
+          />
+
+          <small class="field-error"
+            *ngIf="emailControl.touched && emailControl.invalid">
+            Please enter a valid email address.
+          </small>
+        </div>
+
+        <div class="form-actions">
+
+          <button
+            type="button"
+            class="reset-button"
+            (click)="changeMobileNumber()"
+            [disabled]="loading">
+            Change Mobile
+          </button>
+
+          <button
+            type="submit"
+            class="submit-button"
+            [disabled]="loading">
+            {{ loading ? 'Sending OTP...' : 'Send Email OTP →' }}
+          </button>
+
+        </div>
+      </form>
+
+      <!-- STEP 3: EMAIL OTP -->
       <form
         *ngIf="currentStep === 'otp'"
         [formGroup]="otpForm"
-        (ngSubmit)="verifyOtp()"
+        (ngSubmit)="verifyEmailOtp()"
         novalidate>
 
         <div class="otp-mobile">
           <div class="otp-icon">✉</div>
 
           <div>
-            <small>OTP sent to</small>
-            <strong>+91 {{ mobileNumber }}</strong>
+            <small>OTP sent to email</small>
+            <strong>{{ emailAddress }}</strong>
           </div>
 
           <button
             type="button"
             class="text-button"
-            (click)="changeMobileNumber()">
+            (click)="changeEmail()"
+            [disabled]="loading">
             Change
           </button>
         </div>
 
         <div class="form-group full-width">
 
-          <label for="otp">Enter 6-Digit OTP <span>*</span></label>
+          <label for="otp">
+            Enter 6-Digit OTP <span>*</span>
+          </label>
 
           <input
             id="otp"
@@ -178,7 +278,7 @@
 
           <small class="field-error"
             *ngIf="otpControl.touched && otpControl.invalid">
-            Please enter a valid 6-digit OTP.
+            Please enter a valid six-digit OTP.
           </small>
 
         </div>
@@ -188,7 +288,7 @@
           <button
             type="button"
             class="reset-button"
-            (click)="resendOtp()"
+            (click)="resendEmailOtp()"
             [disabled]="loading">
             Resend OTP
           </button>
@@ -197,24 +297,24 @@
             type="submit"
             class="submit-button"
             [disabled]="loading">
-            {{ loading ? 'Verifying...' : 'Verify OTP →' }}
+            {{ loading ? 'Verifying...' : 'Verify Email →' }}
           </button>
 
         </div>
 
       </form>
 
-      <!-- STEP 3: STUDENT DETAILS -->
+      <!-- STEP 4: VERIFIED DETAILS AND PHOTO -->
       <div *ngIf="currentStep === 'details' && student">
 
         <div class="verified-banner">
           <span class="verified-icon">✓</span>
-          Mobile number verified successfully.
+          Email address verified successfully.
         </div>
 
         <div class="section-heading">
-          <h2>Student Information</h2>
-          <p>These details are fetched from college records.</p>
+          <h2>Verified Student Information</h2>
+          <p>Your student information is fetched from college records.</p>
         </div>
 
         <div class="form-grid">
@@ -238,15 +338,6 @@
           </div>
 
           <div class="form-group">
-            <label>Email Address</label>
-            <input
-              type="email"
-              [value]="student.email || 'Not available'"
-              readonly
-            />
-          </div>
-
-          <div class="form-group">
             <label>Department</label>
             <input
               type="text"
@@ -255,11 +346,20 @@
             />
           </div>
 
-          <div class="form-group">
+          <div class="form-group full-width">
             <label>Student Class</label>
             <input
               type="text"
               [value]="student.studentClass || 'Not available'"
+              readonly
+            />
+          </div>
+
+          <div class="form-group full-width">
+            <label>Verified Email Address</label>
+            <input
+              type="email"
+              [value]="student.email"
               readonly
             />
           </div>
@@ -295,9 +395,7 @@
 
               <h3>Upload Your Photo</h3>
 
-              <p>
-                Choose a clear photograph with your face visible.
-              </p>
+              <p>Choose a clear photograph with your face visible.</p>
 
               <label for="studentPhoto" class="photo-button">
                 <span>＋</span> Choose Photo
@@ -354,7 +452,7 @@
 
       </div>
 
-      <!-- STEP 4: SUCCESS -->
+      <!-- STEP 5: SUCCESS -->
       <div
         *ngIf="currentStep === 'success'"
         class="registration-success">
@@ -367,7 +465,7 @@
 
         <p>
           Your student registration has been completed successfully.
-          Your details and photograph have been submitted.
+          Your verified email and photograph have been submitted.
         </p>
 
         <a routerLink="/" class="submit-button home-button">
@@ -400,7 +498,5 @@
       </div>
 
     </div>
-
   </main>
-
 </div>

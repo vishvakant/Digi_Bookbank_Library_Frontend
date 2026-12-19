@@ -8,20 +8,24 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 
-export interface OtpResponse {
+export interface StudentRecord {
+  studentName: string;
+  mobileNumber: string;
+  department: string;
+  studentClass: string;
+}
+
+export interface VerifiedStudent extends StudentRecord {
+  email: string;
+}
+
+export interface ApiMessageResponse {
   message: string;
 }
 
-export interface OtpVerificationResponse {
+export interface EmailOtpVerificationResponse {
   registrationToken: string;
-}
-
-export interface VerifiedStudent {
-  studentName: string;
-  mobileNumber: string;
-  email: string;
-  department: string;
-  studentClass: string;
+  message?: string;
 }
 
 export interface RegistrationResponse {
@@ -37,24 +41,38 @@ export class StudentRegistrationService {
 
   private readonly baseUrl = `${environment.apiUrl}/students`;
 
-  sendOtp(mobileNumber: string): Observable<OtpResponse> {
-    return this.http.post<OtpResponse>(
-      `${this.baseUrl}/send-otp`,
+  // STEP 1: Find student using mobile number
+  lookupStudent(mobileNumber: string): Observable<StudentRecord> {
+    return this.http.post<StudentRecord>(
+      `${this.baseUrl}/lookup`,
       { mobileNumber }
     );
   }
 
-  verifyOtp(
+  // STEP 2: Send OTP to entered email
+  sendEmailOtp(
     mobileNumber: string,
-    otp: string
-  ): Observable<OtpVerificationResponse> {
-
-    return this.http.post<OtpVerificationResponse>(
-      `${this.baseUrl}/verify-otp`,
-      { mobileNumber, otp }
+    email: string
+  ): Observable<ApiMessageResponse> {
+    return this.http.post<ApiMessageResponse>(
+      `${this.baseUrl}/send-email-otp`,
+      { mobileNumber, email }
     );
   }
 
+  // STEP 3: Verify email OTP
+  verifyEmailOtp(
+    mobileNumber: string,
+    email: string,
+    otp: string
+  ): Observable<EmailOtpVerificationResponse> {
+    return this.http.post<EmailOtpVerificationResponse>(
+      `${this.baseUrl}/verify-email-otp`,
+      { mobileNumber, email, otp }
+    );
+  }
+
+  // STEP 4: Fetch details after email verification
   getVerifiedStudent(
     registrationToken: string
   ): Observable<VerifiedStudent> {
@@ -69,6 +87,7 @@ export class StudentRegistrationService {
     );
   }
 
+  // STEP 5: Submit student registration and photo
   registerStudent(
     registrationToken: string,
     photo: File
